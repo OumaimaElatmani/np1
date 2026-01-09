@@ -1,0 +1,30 @@
+# values.yaml
+nameOverride: ""
+policyName: "app-network-policy"
+
+podSelector:
+  matchLabels: {} # or e.g. { app: my-app }
+
+policyTypes:
+  - Ingress
+  - Egress
+
+ingress:
+  enabled: true
+  fromNamespaces: [] # e.g. ["team-a","monitoring"]
+  fromPodLabels: []  # list of label selectors
+  fromCidrs: []      # e.g. ["10.0.0.0/16"]
+  ports:
+    - port: 80
+      protocol: TCP
+    - port: 443
+      protocol: TCP
+
+egress:
+  enabled: false
+  toNamespaces: []
+  toPodLabels: []
+  toCidrs: []
+  ports:
+    - port: 53
+      protocol: UDP

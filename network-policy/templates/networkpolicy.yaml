@@ -1,0 +1,76 @@
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: {{ include "network-policy.fullname" . }}
+  namespace: {{ .Release.Namespace }}
+  labels:
+    app.kubernetes.io/name: {{ include "network-policy.name" . }}
+    app.kubernetes.io/instance: {{ .Release.Name }}
+spec:
+  podSelector:
+    {{- if .Values.podSelector.matchLabels }}
+    matchLabels:
+      {{- toYaml .Values.podSelector.matchLabels | nindent 6 }}
+    {{- else }}
+    matchLabels: {}
+    {{- end }}
+  policyTypes:
+    {{- range .Values.policyTypes }}
+    - {{ . }}
+    {{- end }}
+
+  {{- if .Values.ingress.enabled }}
+  ingress:
+  {{- if or .Values.ingress.fromNamespaces .Values.ingress.fromPodLabels .Values.ingress.fromCidrs }}
+    - from:
+    {{- range .Values.ingress.fromNamespaces }}
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: {{ . | quote }}
+    {{- end }}
+    {{- range .Values.ingress.fromPodLabels }}
+        - podSelector:
+            matchLabels:
+              {{- toYaml . | nindent 12 }}
+    {{- end }}
+    {{- range .Values.ingress.fromCidrs }}
+        - ipBlock:
+            cidr: {{ . | quote }}
+    {{- end }}
+  {{- end }}
+  {{- if .Values.ingress.ports }}
+      ports:
+      {{- range .Values.ingress.ports }}
+        - port: {{ .port }}
+          protocol: {{ default "TCP" .protocol }}
+      {{- end }}
+  {{- end }}
+  {{- end }}
+
+  {{- if .Values.egress.enabled }}
+egress:
+{{- if or .Values.egress.toNamespaces .Values.egress.toPodLabels .Values.egress.toCidrs }}
+  - to:
+    {{- range .Values.egress.toNamespaces }}
+      - namespaceSelector:
+          matchLabels:
+            kubernetes.io/metadata.name: {{ . | quote }}
+    {{- end }}
+    {{- range .Values.egress.toPodLabels }}
+      - podSelector:
+          matchLabels:
+            {{- toYaml . | nindent 12 }}
+    {{- end }}
+    {{- range .Values.egress.toCidrs }}
+      - ipBlock:
+          cidr: {{ . | quote }}
+    {{- end }}
+{{- end }}
+{{- if .Values.egress.ports }}
+    ports:
+    {{- range .Values.egress.ports }}
+      - port: {{ .port }}
+        protocol: {{ default "TCP" .protocol }}
+    {{- end }}
+{{- end }}
+{{- end }}
